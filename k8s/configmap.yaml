@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: billing-service-config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Jwt__Issuer: "Oficina.Auth"
+  Jwt__Audience: "Oficina.Api"
+  RabbitMq__Host: "rabbitmq.messaging-ns.svc.cluster.local"
+  RabbitMq__Username: "oficina"
+  MercadoPago__NotificationUrl: "https://billing.oficinafiap.local/api/pagamentos/webhook"

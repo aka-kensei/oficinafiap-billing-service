@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-service-deployment
+  labels:
+    app: billing-service
+    service: billing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: billing-service
+  template:
+    metadata:
+      labels:
+        app: billing-service
+        service: billing
+      annotations:
+        admission.datadoghq.com/enabled: "true"
+    spec:
+      containers:
+        - name: billing-service
+          image: ghcr.io/aka-kensei/oficinafiap-billing-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "150m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom: { configMapKeyRef: { name: billing-service-config, key: ASPNETCORE_ENVIRONMENT } }
+            - name: Jwt__Issuer
+              valueFrom: { configMapKeyRef: { name: billing-service-config, key: Jwt__Issuer } }
+            - name: Jwt__Audience
+              valueFrom: { configMapKeyRef: { name: billing-service-config, key: Jwt__Audience } }
+            - name: RabbitMq__Host
+              valueFrom: { configMapKeyRef: { name: billing-service-config, key: RabbitMq__Host } }
+            - name: RabbitMq__Username
+              valueFrom: { configMapKeyRef: { name: billing-service-config, key: RabbitMq__Username } }
+            - name: MercadoPago__NotificationUrl
+              valueFrom: { configMapKeyRef: { name: billing-service-config, key: MercadoPago__NotificationUrl } }
+            - name: Jwt__SecretKey
+              valueFrom: { secretKeyRef: { name: billing-service-secrets, key: Jwt__SecretKey } }
+            - name: ConnectionStrings__BillingDb
+              valueFrom: { secretKeyRef: { name: billing-service-secrets, key: ConnectionStrings__BillingDb } }
+            - name: RabbitMq__Password
+              valueFrom: { secretKeyRef: { name: billing-service-secrets, key: RabbitMq__Password } }
+            - name: MercadoPago__AccessToken
+              valueFrom: { secretKeyRef: { name: billing-service-secrets, key: MercadoPago__AccessToken } }
+
+            - name: DD_SERVICE
+              value: "billing-service"
+            - name: DD_ENV
+              value: "production"
+            - name: DD_VERSION
+              value: "4.0"
+            - name: DD_AGENT_HOST
+              value: "datadog-agent.datadog.svc.cluster.local"
+            - name: DD_TRACE_AGENT_PORT
+              value: "8126"
+            - name: DD_LOGS_INJECTION
+              value: "true"
+            - name: DD_RUNTIME_METRICS_ENABLED
+              value: "true"
+            - name: DD_PROFILING_ENABLED
+              value: "true"
+            - name: CORECLR_ENABLE_PROFILING
+              value: "1"
+            - name: CORECLR_PROFILER
+              value: "{846F5F1C-F9AE-4B07-969E-05C26BC060D8}"
+            - name: CORECLR_PROFILER_PATH
+              value: "/opt/datadog/Datadog.Trace.ClrProfiler.Native.so"
+            - name: DD_DOTNET_TRACER_HOME
+              value: "/opt/datadog"
